@@ -1,0 +1,6 @@
+259c259
+< 			for( int p0_i = 0; p0_i < BLOCK_KC; ++p0_i )
+---
+> 			for( int p0_i = 0; p0_i < block_kc_remainder; ++p0_i )
+290a291
+> 

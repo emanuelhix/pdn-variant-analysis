@@ -1,0 +1,23 @@
+143c143,145
+<       int m0_fringe_start = m0 - (m0%(BLOCK_MC));
+---
+>       // We will reduce the fringe to only include
+>       // what spills out of MR.
+>       int m0_fringe_start = m0 - (m0%(BLOCK_MR));
+202c204,207
+< 
+---
+> 		  // How much of an MR divisible block do we have left?
+> 		  // This will be passed to the kernel.
+> 		  int block_mc_remainder = min(BLOCK_MC, m0_fringe_start - i0_o);
+> 		  
+217c222
+< 			  if (p0 < k0 )
+---
+> 			  if (p0 < k0  & i0 < m0)
+226c231
+< 		    for( int i0_i = 0; i0_i < BLOCK_MC; i0_i += BLOCK_MR  )
+---
+> 		    for( int i0_i = 0; i0_i < block_mc_remainder; i0_i += BLOCK_MR  )
+286d290
+< 		  // Note: This will be moved in later iterations

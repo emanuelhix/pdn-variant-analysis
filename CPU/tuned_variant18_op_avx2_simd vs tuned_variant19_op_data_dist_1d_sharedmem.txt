@@ -1,0 +1,10 @@
+107c107
+< #endif /* BLOCK_KU */
+---
+> #endif /* PAR_VECT_LEN */
+108a109,111
+> #ifndef PAR_COL_THREADS
+> #define PAR_COL_THREADS 2
+> #endif /* PAR_COL_THREADS */
+179a183
+>       #pragma omp parallel for num_threads(PAR_COL_THREADS)

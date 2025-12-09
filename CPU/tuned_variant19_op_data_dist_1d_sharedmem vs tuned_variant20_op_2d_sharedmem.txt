@@ -1,0 +1,7 @@
+112a113,116
+> #ifndef PAR_ROW_THREADS
+> #define PAR_ROW_THREADS 2
+> #endif /* PAR_ROW_THREADS */
+> 
+231a236
+>               #pragma omp parallel for num_threads(PAR_ROW_THREADS)

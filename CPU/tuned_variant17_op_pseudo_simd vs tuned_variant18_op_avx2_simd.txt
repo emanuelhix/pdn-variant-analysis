@@ -1,0 +1,86 @@
+49a50,52
+> // For AVX2 and FMA
+> #include <immintrin.h>
+> 
+124a128,130
+> #if (PAR_VECT_LEN) != 8
+> #error "PAR_VECT_LEN must be 8 for AVX2.\n"
+> #endif
+262c268,269
+< 			float C_micro[BLOCK_NR][BLOCK_MR/PAR_VECT_LEN][PAR_VECT_LEN];
+---
+> 			//float C_micro[BLOCK_NR][BLOCK_MR/PAR_VECT_LEN][PAR_VECT_LEN];
+> 			__m256 C_micro_v[BLOCK_NR][BLOCK_MR/PAR_VECT_LEN];
+273,274c280,281
+< 			    #pragma omp simd
+< 			    for( int i0_r_vid = 0; i0_r_vid <PAR_VECT_LEN; ++i0_r_vid  )
+---
+> 			    //#pragma omp simd
+> 			    //for( int i0_r_vid = 0; i0_r_vid <PAR_VECT_LEN; ++i0_r_vid  )
+276,277c283
+< 				C_micro[j0_r][i0_r_bid][i0_r_vid]
+< 				  = 0.0f;
+---
+> 				C_micro_v[j0_r][i0_r_bid] = _mm256_set1_ps(0.0f);
+305,306c311,312
+<                                 #pragma omp simd
+< 				for( int i0_r_vid = 0; i0_r_vid <PAR_VECT_LEN; ++i0_r_vid  )
+---
+>                                 //#pragma omp simd
+> 				//for( int i0_r_vid = 0; i0_r_vid <PAR_VECT_LEN; ++i0_r_vid  )
+308c314
+< 				    int i0_r = i0_r_bid*(PAR_VECT_LEN) + i0_r_vid;
+---
+> 				    int i0_r = i0_r_bid*(PAR_VECT_LEN);
+317,318c323,327
+< 				    float A_ip = A_dlt[i0_i_bid][p0_i+p0_u][i0_r_bid][i0_r_vid];
+< 				    float B_pj = B_dlt[j0_i_bid][p0_i+p0_u][j0_r];
+---
+> 				    //float A_ip = A_dlt[i0_i_bid][p0_i+p0_u][i0_r_bid][i0_r_vid];
+> 				    //float B_pj = B_dlt[j0_i_bid][p0_i+p0_u][j0_r];
+> 
+> 				    __m256 A_ip_v = _mm256_load_ps(&A_dlt[i0_i_bid][p0_i+p0_u][i0_r_bid][0]);
+> 				    __m256 B_pj_v = _mm256_set1_ps(B_dlt[j0_i_bid][p0_i+p0_u][j0_r]);
+320c329,335
+< 				    C_micro[j0_r][i0_r_bid][i0_r_vid] += A_ip*B_pj;
+---
+> 				    // C_micro[j0_r][i0_r_bid][i0_r_vid] += A_ip*B_pj;
+> 				    C_micro_v[j0_r][i0_r_bid] = _mm256_fmadd_ps( A_ip_v,
+> 										 B_pj_v,
+> 										 C_micro_v[j0_r][i0_r_bid]);
+> 
+> 				    
+> 				    
+328,340c343,360
+< 			    // 6 vs 1/2 dozen: if the compiler does this properly, then we should
+< 			    // see a _mm256_load_ps(...) equivalent if we run
+< 			    // objdump -d this_file.o 
+< 			    #pragma omp simd
+< 			    for( int i0_r_vid = 0; i0_r_vid <PAR_VECT_LEN; ++i0_r_vid  )
+< 			      {
+< 				int i0_r = i0_r_bid*(PAR_VECT_LEN) + i0_r_vid;
+< 
+< 				int j0 = j0_o + j0_i + j0_r;
+< 				int i0 = i0_o + i0_i + i0_r;
+< 
+< 				C_distributed[i0 * cs_C + j0 * rs_C] += C_micro[j0_r][i0_r_bid][i0_r_vid];
+< 			      }
+---
+> 			    {
+> 			      // There are more efficient ways to do this if we condition
+> 			      // on the storage type of C. But this is good enough (tm).
+> 			      float cur_row_sub_vect[PAR_VECT_LEN];
+> 			      _mm256_storeu_ps(cur_row_sub_vect,C_micro_v[j0_r][i0_r_bid]);
+> 
+>                               #pragma omp simd
+> 			      for( int i0_r_vid = 0; i0_r_vid <PAR_VECT_LEN; ++i0_r_vid  )
+> 				{
+> 				  int i0_r = i0_r_bid*(PAR_VECT_LEN) + i0_r_vid;
+> 
+> 				  int j0 = j0_o + j0_i + j0_r;
+> 				  int i0 = i0_o + i0_i + i0_r;
+> 
+> 				  C_distributed[i0 * cs_C + j0 * rs_C] +=
+> 				    cur_row_sub_vect[i0_r_vid];
+> 				}
+> 			    }

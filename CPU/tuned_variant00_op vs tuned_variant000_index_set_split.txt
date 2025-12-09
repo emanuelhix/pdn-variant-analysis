@@ -1,0 +1,480 @@
+7c7
+< 
+---
+>   
+61a62
+> 
+65a67
+> 
+70,76c72,96
+< void COMPUTE_NAME(int m0, int n0, int k0,
+<                   int rs_A, int cs_A,
+<                   int rs_B, int cs_B,
+<                   int rs_C, int cs_C,
+<                   float *A_distributed,
+<                   float *B_distributed,
+<                   float *C_distributed)
+---
+> /*
+>  C-Pre-Processor (cpp) macros for blocksizes will allows us
+>  to have constant values at compile time that we can either
+>  set here, or pass as a compiler flag "-DBLOCK_NC=512".
+> */
+> 
+> #ifndef BLOCK_NC
+> #define BLOCK_NC 192
+> #endif /* BLOCK_NC */
+> 
+> #ifndef BLOCK_KC
+> #define BLOCK_KC 128
+> #endif /* BLOCK_KC */
+> 
+> #ifndef BLOCK_MC
+> #define BLOCK_MC 128
+> #endif /* BLOCK_MC */
+> 
+> void COMPUTE_NAME( int m0, int n0, int k0,
+> 		   int rs_A, int cs_A,
+> 		   int rs_B, int cs_B,
+> 		   int rs_C, int cs_C,
+> 		   float *A_distributed,
+> 		   float *B_distributed,
+> 		   float *C_distributed )
+82c102
+<   MPI_Status status;
+---
+>   MPI_Status  status;
+84a105
+> 
+88,90c109
+<   if (rid == root_rid)
+<   {
+<     for (int j0 = 0; j0 < n0; ++j0)
+---
+>   if(rid == root_rid )
+92,106c111,159
+<       /* 
+<         interchanged i and p 
+<       */
+<       for (int p0 = 0; p0 < k0; ++p0)
+<       {
+<         for (int i0 = 0; i0 < m0; ++i0)
+<         {
+<           float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+<           float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+< 
+<           C_distributed[i0 * cs_C + j0 * rs_C] += A_ip * B_pj;
+<         }
+<       }
+<     }
+<   }
+---
+>       int n0_fringe_start = n0 - (n0%(BLOCK_NC));
+>       int k0_fringe_start = k0 - (k0%(BLOCK_KC));
+>       int m0_fringe_start = m0 - (m0%(BLOCK_MC));
+> 
+>       // Steady State
+>       for( int j0 = 0; j0 < n0_fringe_start; ++j0 )
+> 	{
+> 	  // Steady State
+> 	  for( int p0 = 0; p0 < k0_fringe_start; ++p0 )
+> 	    {
+> 	      // Steady State
+> 	      for( int i0 = 0; i0 < m0_fringe_start; ++i0 )
+> 		{
+> 		  float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 		  float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+> 		  C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 		}
+> 	      
+> 	      // Fringe for m0
+> 	      for( int i0 = m0_fringe_start; i0 < m0; ++i0 )
+> 		{
+> 		  float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 		  float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+> 		  C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 		}
+> 
+> 	    }
+> 	  // Fringe for k0
+> 	  for( int p0 = k0_fringe_start; p0 < k0; ++p0 )
+> 	    for( int i0 = 0; i0 < m0; ++i0 )
+> 	      {
+> 		float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 		float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+> 		C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 	      }
+> 	}
+>       // Fringe for n0
+>       for( int j0 = n0_fringe_start; j0 < n0; ++j0 )
+> 	for( int p0 = 0; p0 < k0; ++p0 )
+> 	  for( int i0 = 0; i0 < m0; ++i0 )
+> 	    {
+> 	      float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 	      float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 	      C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 	    }
+> 	}
+108,111c161,164
+<   {
+<     /* STUDENT_TODO: Modify this is you plan to use more
+<  than 1 rank to do work in distributed memory context. */
+<   }
+---
+>     {
+>       /* STUDENT_TODO: Modify this is you plan to use more
+> 	 than 1 rank to do work in distributed memory context. */
+>     }
+113a167
+> 
+115,121c169,175
+< void DISTRIBUTED_ALLOCATE_NAME(int m0, int n0, int k0,
+<                                int rs_A, int cs_A,
+<                                int rs_B, int cs_B,
+<                                int rs_C, int cs_C,
+<                                float **A_distributed,
+<                                float **B_distributed,
+<                                float **C_distributed)
+---
+> void DISTRIBUTED_ALLOCATE_NAME( int m0, int n0, int k0,
+> 				int rs_A, int cs_A,
+> 				int rs_B, int cs_B,
+> 				int rs_C, int cs_C,
+> 				float **A_distributed,
+> 				float **B_distributed,
+> 				float **C_distributed )
+126c180
+<   MPI_Status status;
+---
+>   MPI_Status  status;
+132,133c186,187
+<   if (rid == root_rid)
+<   {
+---
+>   if(rid == root_rid )
+>     {
+135,138c189,192
+<     *A_distributed = (float *)malloc(sizeof(float) * m0 * k0);
+<     *B_distributed = (float *)malloc(sizeof(float) * k0 * n0);
+<     *C_distributed = (float *)malloc(sizeof(float) * m0 * n0);
+<   }
+---
+>       *A_distributed=(float *)malloc(sizeof(float)*m0*k0);
+>       *B_distributed=(float *)malloc(sizeof(float)*k0*n0);
+>       *C_distributed=(float *)malloc(sizeof(float)*m0*n0);
+>     }
+140,148c194,203
+<   {
+<     /*
+< STUDENT_TODO: Modify this is you plan to use more
+< than 1 rank to do work in distributed memory context.
+< 
+< Note: In the original configuration only rank with
+< rid == 0 has all of its buffers allocated.
+<     */
+<   }
+---
+>     {
+>       /*
+> 	STUDENT_TODO: Modify this is you plan to use more
+> 	than 1 rank to do work in distributed memory context.
+> 
+> 	Note: In the original configuration only rank with
+> 	rid == 0 has all of its buffers allocated.
+>       */
+> 
+>     }
+151,160c206,216
+< void DISTRIBUTE_DATA_NAME(int m0, int n0, int k0,
+<                           int rs_A, int cs_A,
+<                           int rs_B, int cs_B,
+<                           int rs_C, int cs_C,
+<                           float *A_sequential,
+<                           float *B_sequential,
+<                           float *C_sequential,
+<                           float *A_distributed,
+<                           float *B_distributed,
+<                           float *C_distributed)
+---
+> 
+> void DISTRIBUTE_DATA_NAME( int m0, int n0, int k0,
+> 			   int rs_A, int cs_A,
+> 			   int rs_B, int cs_B,
+> 			   int rs_C, int cs_C,
+> 			   float *A_sequential,
+> 			   float *B_sequential,
+> 			   float *C_sequential,
+> 			   float *A_distributed,
+> 			   float *B_distributed,
+> 			   float *C_distributed )
+166c222
+<   MPI_Status status;
+---
+>   MPI_Status  status;
+182,183c238,277
+<   if (rid == root_rid)
+<   {
+---
+>   if(rid == root_rid )
+>     {
+> 
+>       // Note: Here is a perfect opportunity to change the layout
+>       //       of your data which has the potential to give you
+>       //       a sizeable performance gain.
+>       //
+>       //       If you change the layout here, make sure you use
+>       //       the correct strides for the new layout in compute
+>       // Layout for distributed data
+>       int rs_AD = rs_A;
+>       int cs_AD = cs_A;
+>       int rs_BD = rs_B;
+>       int cs_BD = cs_B;
+>       int rs_CD = rs_C;
+>       int cs_CD = cs_C;
+> 
+>       
+>       // Distribute A
+>       for( int i0 = 0; i0 < m0; ++i0 )
+> 	for( int p0 = 0; p0 < k0; ++p0 )
+> 	  {
+> 	    A_distributed[i0 * cs_AD + p0 * rs_AD] =
+> 	      A_sequential[i0 * cs_AS + p0 * rs_AS];
+> 	  }
+> 
+>       // Distribute B
+>       for( int p0 = 0; p0 < k0; ++p0 )
+> 	for( int j0 = 0; j0 < n0; ++j0 )
+> 	  {
+> 	    B_distributed[p0 * cs_BD + j0 * rs_BD] =
+> 	      B_sequential[p0 * cs_BS + j0 * rs_BS];
+> 	  }
+> 
+>       for( int i0 = 0; i0 < m0; ++i0 )
+> 	for( int j0 = 0; j0 < n0; ++j0 )
+> 	  {
+> 	    C_distributed[i0 * cs_CD + j0 * rs_CD] =
+> 	      C_sequential[i0 * cs_CS + j0 * rs_CS];
+> 	  }
+185,221c279
+<     // Note: Here is a perfect opportunity to change the layout
+<     //       of your data which has the potential to give you
+<     //       a sizeable performance gain.
+<     //
+<     //       If you change the layout here, make sure you use
+<     //       the correct strides for the new layout in compute
+<     // Layout for distributed data
+<     int rs_AD = rs_A;
+<     int cs_AD = cs_A;
+<     int rs_BD = rs_B;
+<     int cs_BD = cs_B;
+<     int rs_CD = rs_C;
+<     int cs_CD = cs_C;
+< 
+<     // Distribute A
+<     for (int i0 = 0; i0 < m0; ++i0)
+<       for (int p0 = 0; p0 < k0; ++p0)
+<       {
+<         A_distributed[i0 * cs_AD + p0 * rs_AD] =
+<             A_sequential[i0 * cs_AS + p0 * rs_AS];
+<       }
+< 
+<     // Distribute B
+<     for (int p0 = 0; p0 < k0; ++p0)
+<       for (int j0 = 0; j0 < n0; ++j0)
+<       {
+<         B_distributed[p0 * cs_BD + j0 * rs_BD] =
+<             B_sequential[p0 * cs_BS + j0 * rs_BS];
+<       }
+< 
+<     for (int i0 = 0; i0 < m0; ++i0)
+<       for (int j0 = 0; j0 < n0; ++j0)
+<       {
+<         C_distributed[i0 * cs_CD + j0 * rs_CD] =
+<             C_sequential[i0 * cs_CS + j0 * rs_CS];
+<       }
+<   }
+---
+>     }
+223,235c281,295
+<   {
+<     /*
+< STUDENT_TODO: Modify this is you plan to use more
+< than 1 rank to do work in distributed memory context.
+< 
+< Note: In the original configuration only rank with
+< rid == 0 has all of the necessary data for the computation.
+< All other ranks have garbage in their data. This is where
+< rank with rid == 0 needs to SEND data to the other nodes
+< to RECEIVE the data, or use COLLECTIVE COMMUNICATION to
+< distribute the data.
+<     */
+<   }
+---
+>     {
+>       /*
+> 	STUDENT_TODO: Modify this is you plan to use more
+> 	than 1 rank to do work in distributed memory context.
+> 
+> 	Note: In the original configuration only rank with
+> 	rid == 0 has all of the necessary data for the computation.
+> 	All other ranks have garbage in their data. This is where
+> 	rank with rid == 0 needs to SEND data to the other nodes
+> 	to RECEIVE the data, or use COLLECTIVE COMMUNICATION to
+> 	distribute the data.
+>       */
+> 
+>     }
+> 
+238,241c298,303
+< void COLLECT_DATA_NAME(int m0, int n0,
+<                        int rs_C, int cs_C,
+<                        float *C_distributed,
+<                        float *C_sequential)
+---
+> 
+> 
+> void COLLECT_DATA_NAME( int m0, int n0,
+> 			int rs_C, int cs_C,
+> 			float *C_distributed,
+> 			float *C_sequential )
+246c308
+<   MPI_Status status;
+---
+>   MPI_Status  status;
+254a317,318
+> 
+> 
+258,273c322,337
+<   if (rid == root_rid)
+<   {
+<     // Note: Here is a perfect opportunity to change the layout
+<     //       of your data which has the potential to give you
+<     //       a sizeable performance gain.
+<     // Layout for distributed data
+< 
+<     int rs_CD = rs_C;
+<     int cs_CD = cs_C;
+< 
+<     // Collect the output
+<     for (int i0 = 0; i0 < m0; ++i0)
+<       for (int j0 = 0; j0 < n0; ++j0)
+<         C_sequential[i0 * cs_CS + j0 * rs_CS] =
+<             C_distributed[i0 * cs_CD + j0 * rs_CD];
+<   }
+---
+>   if(rid == root_rid )
+>     {
+>       // Note: Here is a perfect opportunity to change the layout
+>       //       of your data which has the potential to give you
+>       //       a sizeable performance gain.
+>       // Layout for distributed data
+> 
+>       int rs_CD = rs_C;
+>       int cs_CD = cs_C;
+> 
+>       // Collect the output
+>       for( int i0 = 0; i0 < m0; ++i0 )
+> 	for( int j0 = 0; j0 < n0; ++j0 )
+> 	C_sequential[i0 * cs_CS + j0 * rs_CS] =
+> 	  C_distributed[i0 * cs_CD + j0 * rs_CD];
+>     }
+275,289c339,355
+<   {
+<     /*
+< STUDENT_TODO: Modify this is you plan to use more
+< than 1 rank to do work in distributed memory context.
+< 
+< Note: In the original configuration only rank with
+< rid == 0 performs the computation and copies the
+< "distributed" data to the "sequential" buffer that
+< is checked by the verifier on rank rid == 0. If the
+< other ranks contributed to the computation, then
+< rank rid == 0 needs to RECEIVE the contributions that
+< the other ranks SEND, or use COLLECTIVE COMMUNICATIONS
+< for the same result.
+<     */
+<   }
+---
+>     {
+>       /*
+> 	STUDENT_TODO: Modify this is you plan to use more
+> 	than 1 rank to do work in distributed memory context.
+> 
+> 	Note: In the original configuration only rank with
+> 	rid == 0 performs the computation and copies the
+> 	"distributed" data to the "sequential" buffer that
+> 	is checked by the verifier on rank rid == 0. If the
+> 	other ranks contributed to the computation, then
+> 	rank rid == 0 needs to RECEIVE the contributions that
+> 	the other ranks SEND, or use COLLECTIVE COMMUNICATIONS
+> 	for the same result.
+>       */
+> 
+>     }
+> 
+292,295c358,365
+< void DISTRIBUTED_FREE_NAME(int m0, int n0, int k0, int rs_A, int cs_A, int rs_B, int cs_B, int rs_C, int cs_C,
+<                            float *A_distributed,
+<                            float *B_distributed,
+<                            float *C_distributed)
+---
+> 
+> 
+> 
+> void DISTRIBUTED_FREE_NAME( int m0, int n0, int k0, int rs_A, int cs_A, int rs_B, int cs_B, int rs_C, int cs_C,
+> 		   float *A_distributed,
+> 		   float *B_distributed,
+> 		   float *C_distributed
+> 			    )
+300c370
+<   MPI_Status status;
+---
+>   MPI_Status  status;
+306,307c376,377
+<   if (rid == root_rid)
+<   {
+---
+>   if(rid == root_rid )
+>     {
+309,312c379,382
+<     free(A_distributed);
+<     free(B_distributed);
+<     free(C_distributed);
+<   }
+---
+>       free(A_distributed);
+>       free(B_distributed);
+>       free(C_distributed);
+>     }
+314,324c384,396
+<   {
+<     /*
+< STUDENT_TODO: Modify this is you plan to use more
+< than 1 rank to do work in distributed memory context.
+< 
+< Note: In the original configuration only rank with
+< rid == 0 allocates the "distributed" buffers for itself.
+< If the other ranks were modified to allocate their own
+< buffers then they need to be freed at the end.
+<     */
+<   }
+---
+>     {
+>       /*
+> 	STUDENT_TODO: Modify this is you plan to use more
+> 	than 1 rank to do work in distributed memory context.
+> 
+> 	Note: In the original configuration only rank with
+> 	rid == 0 allocates the "distributed" buffers for itself.
+> 	If the other ranks were modified to allocate their own
+> 	buffers then they need to be freed at the end.
+>       */
+> 
+>     }
+> 
+325a398,399
+> 
+> 

@@ -1,0 +1,39 @@
+79a80,83
+> #ifndef BLOCK_KC
+> #define BLOCK_KC 128
+> #endif /* BLOCK_KC */
+> 
+100a105
+>     int k0_fringe_start = k0 - (k0 % (BLOCK_KC));
+104c109,128
+<       for (int p0 = 0; p0 < k0; ++p0)
+---
+>     {
+>       // Steady State
+>       for (int p0_o = 0; p0_o < k0_fringe_start; p0_o += BLOCK_KC)
+>         for (int i0 = 0; i0 < m0; ++i0)
+>         // from before: split j loop
+>           for (int j0_i = 0; j0_i < BLOCK_NC; ++j0_i)
+>             // Note: This will be moved in later iterations
+>               // split p loop 
+>             for (int p0_i = 0; p0_i < BLOCK_KC; ++p0_i)
+>             {
+>               int j0 = j0_o + j0_i;
+>               int p0 = p0_o + p0_i;
+>               float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+>               float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+>               C_distributed[i0 * cs_C + j0 * rs_C] += A_ip * B_pj;
+>             }
+> 
+>       // Fringe for k0
+>       for (int p0 = k0_fringe_start; p0 < k0; ++p0)
+106,107d129
+<         // split into blocks. t00 is not blocked
+<         // split j loop
+116c138
+< 
+---
+>     }
+118d139
+<     // handle leftover that didnt fit in the second to last block

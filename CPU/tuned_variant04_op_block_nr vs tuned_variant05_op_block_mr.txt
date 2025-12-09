@@ -1,0 +1,73 @@
+93a94,98
+> 
+> #ifndef BLOCK_MR
+> #define BLOCK_MR 16
+> #endif /* BLOCK_MR */
+> 
+98a104,107
+> #if (BLOCK_MC) % (BLOCK_MR) != 0
+> #error "MR must be a factor of MC.\n"
+> #endif
+> 
+123a133
+> #if 1
+138c148,149
+< 		  for( int i0_i = 0; i0_i < BLOCK_MC; ++i0_i  )
+---
+> 		  for( int i0_i = 0; i0_i < BLOCK_MC; i0_i += BLOCK_MR  )
+> 		    // MICRO-KERNEL: Performs a MRxNRxKC matrix-matrix multiplication
+140a152
+> 			for( int i0_r = 0; i0_r < BLOCK_MR; ++i0_r  )
+143c155
+< 			  int i0 = i0_o + i0_i;
+---
+> 			  int i0 = i0_o + i0_i + i0_r;
+189a202,249
+> 
+> #else
+>       // Steady State
+>       for( int j0 = 0; j0 < n0_fringe_start; ++j0 )
+> 	{
+> 	  // Steady State
+> 	  for( int p0 = 0; p0 < k0_fringe_start; ++p0 )
+> 	    {
+> 	      // Steady State
+> 	      for( int i0 = 0; i0 < m0_fringe_start; ++i0 )
+> 		{
+> 		  float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 		  float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+> 		  C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 		}
+> 
+> 	      /* NOTE: Remainder of the loops handles the off cases. */
+> 	      // Fringe for m0
+> 	      for( int i0 = m0_fringe_start; i0 < m0; ++i0 )
+> 		{
+> 		  float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 		  float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+> 		  C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 		}
+> 
+> 	    }
+> 	  // Fringe for k0
+> 	  for( int p0 = k0_fringe_start; p0 < k0; ++p0 )
+> 	    for( int i0 = 0; i0 < m0; ++i0 )
+> 	      {
+> 		float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 		float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 
+> 		C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 	      }
+> 	}
+>       // Fringe for n0
+>       for( int j0 = n0_fringe_start; j0 < n0; ++j0 )
+> 	for( int p0 = 0; p0 < k0; ++p0 )
+> 	  for( int i0 = 0; i0 < m0; ++i0 )
+> 	    {
+> 	      float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+> 	      float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+> 	      C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+> 	    }
+> #endif	    

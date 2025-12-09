@@ -1,0 +1,46 @@
+101a102,107
+> #ifndef PAR_VECT_LEN
+> #define PAR_VECT_LEN 8
+> #endif /* BLOCK_KU */
+> 
+> 
+> 
+114a121,124
+> #if (BLOCK_MR) % (PAR_VECT_LEN) != 0
+> #error "PAR_VECT_LEN must be a factor of BLOCK_MR.\n"
+> #endif
+> 
+223c233
+< 		  float A_dlt[num_i0_i_blocks][BLOCK_KC][BLOCK_MR];
+---
+> 		  float A_dlt[num_i0_i_blocks][BLOCK_KC][BLOCK_MR/PAR_VECT_LEN][PAR_VECT_LEN];
+234c244
+< 			    A_dlt[i0_i_bid][p0_i][i0_r] =
+---
+> 			    A_dlt[i0_i_bid][p0_i][i0_r/PAR_VECT_LEN][i0_r%PAR_VECT_LEN] =
+237c247,248
+< 			    A_dlt[i0_i_bid][p0_i][i0_r] = 0.0f;
+---
+> 			    A_dlt[i0_i_bid][p0_i][i0_r/PAR_VECT_LEN][i0_r%PAR_VECT_LEN]
+> 			      = 0.0f;
+247c258
+< 			float C_micro[BLOCK_NR][BLOCK_MR];
+---
+> 			float C_micro[BLOCK_NR][BLOCK_MR/PAR_VECT_LEN][PAR_VECT_LEN];
+256c267,268
+< 			      C_micro[j0_r][i0_r] = 0.0f;
+---
+> 			      C_micro[j0_r][i0_r/PAR_VECT_LEN][i0_r%PAR_VECT_LEN]
+> 				= 0.0f;
+289c301
+< 				  float A_ip = A_dlt[i0_i_bid][p0_i+p0_u][i0_r];
+---
+> 				  float A_ip = A_dlt[i0_i_bid][p0_i+p0_u][i0_r/PAR_VECT_LEN][i0_r%PAR_VECT_LEN];
+292c304
+< 				  C_micro[j0_r][i0_r] += A_ip*B_pj;
+---
+> 				  C_micro[j0_r][i0_r/PAR_VECT_LEN][i0_r%PAR_VECT_LEN] += A_ip*B_pj;
+304c316
+< 			      C_distributed[i0 * cs_C + j0 * rs_C] += C_micro[j0_r][i0_r];
+---
+> 			      C_distributed[i0 * cs_C + j0 * rs_C] += C_micro[j0_r][i0_r/PAR_VECT_LEN][i0_r%PAR_VECT_LEN];

@@ -1,0 +1,66 @@
+107a108,119
+> 
+> // https://stackoverflow.com/questions/3437404/min-and-max-in-c
+> #define min(a,b)				\
+>   ({ __typeof__ (a) _a = (a);			\
+>     __typeof__ (b) _b = (b);			\
+>     _a < _b ? _a : _b; })
+> 
+> #define max(a,b)				\
+>   ({ __typeof__ (a) _a = (a);			\
+>     __typeof__ (b) _b = (b);			\
+>     _a > _b ? _a : _b; })
+> 
+145c157
+< 	  for( int p0_o = 0; p0_o < k0_fringe_start; p0_o += BLOCK_KC )
+---
+> 	  for( int p0_o = 0; p0_o < k0; p0_o += BLOCK_KC )
+146a159,168
+> 	      // When we pack B and A we will pad the buffers
+> 	      // with zeros instead of dealing with the fringe
+> 	      // case.
+> 	      // This should be enough, but we can also
+> 	      // pass the size of remaining kc block to the kernel
+> 	      // and short circuit the computation. The complication
+> 	      // there is we might want to unroll that loop, so we
+> 	      // will have a small fringe.
+> 	      int block_kc_remainder = min(BLOCK_KC, k0-p0_o);
+> 	      
+167,168c189,195
+< 		      B_dlt[j0_i_bid][p0_i][j0_r] =
+< 			B_distributed[p0 * cs_B + j0 * rs_B];
+---
+> 		      // If we are not in the fringe then pack the value
+> 		      // otherwise pad with 0.
+> 		      if (p0 < k0 )
+> 			B_dlt[j0_i_bid][p0_i][j0_r] =
+> 			  B_distributed[p0 * cs_B + j0 * rs_B];
+> 		      else
+> 			B_dlt[j0_i_bid][p0_i][j0_r] = 0.0f;
+180a208
+> 
+189,190c217,221
+< 			  A_dlt[i0_i_bid][p0_i][i0_r] =
+< 			    A_distributed[i0 * cs_A + p0 * rs_A];
+---
+> 			  if (p0 < k0 )
+> 			    A_dlt[i0_i_bid][p0_i][i0_r] =
+> 			      A_distributed[i0 * cs_A + p0 * rs_A];
+> 			  else
+> 			    A_dlt[i0_i_bid][p0_i][i0_r] = 0.0f;
+256c287
+< 		  for( int p0_i = 0; p0_i < BLOCK_KC; ++p0_i )
+---
+> 		  for( int p0_i = 0; p0_i < block_kc_remainder; ++p0_i )
+267,277d297
+< 	  // Fringe for k0
+< 	  for( int p0 = k0_fringe_start; p0 < k0; ++p0 )
+< 	    for( int i0 = 0; i0 < m0; ++i0 )
+< 	      for( int j0_i = 0; j0_i < BLOCK_NC; ++j0_i )
+< 		{
+< 		  int j0 = j0_o + j0_i;
+< 		  float A_ip = A_distributed[i0 * cs_A + p0 * rs_A];
+< 		  float B_pj = B_distributed[p0 * cs_B + j0 * rs_B];
+< 
+< 		  C_distributed[i0 * cs_C + j0 * rs_C]  += A_ip*B_pj;
+< 		}
